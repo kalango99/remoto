@@ -18,6 +18,7 @@ Agent SDK, nas pastas do PC. Não há framework nem etapa de build: mudou um arq
 | `npm test` | Testar tudo com um `~/.claude` de mentira. Rode antes e depois de cada mudança |
 | `npm start` | Ligar de verdade, igual ao `Ligar Remoto.cmd` |
 | `npm run link -- remoto.dominio.com email` | Ligar o link para fora de casa, depois do login na Cloudflare |
+| `npm run widget` | Opcional: ligar com o Windows, sem janela, com o widget. `npm run widget -- -Remover` desfaz |
 
 ## Onde fica cada coisa
 
@@ -33,6 +34,8 @@ Agent SDK, nas pastas do PC. Não há framework nem etapa de build: mudou um arq
 | Texto dos passos e dos pedidos de aprovação | `servidor/textos.js` e `servidor/passos.js` |
 | Rotas entre o celular e o PC | `servidor/app.js`, em `rotaCelular` |
 | Aviso com a tela bloqueada | `servidor/avisos.js` e `web/sw.js` |
+| Quem está conectado | `servidor/presenca.js` |
+| Widget e notificação do PC | `pc/widget.ps1`; o instalador é `pc/instalar.ps1` (salve os dois em UTF-8 com BOM) |
 | Fotos mandadas do celular | `servidor/anexos.js` |
 | Pastas e sessões salvas | `servidor/projetos.js` |
 
@@ -45,6 +48,9 @@ Quem entra neste app manda no PC da pessoa. Se ela pedir algo que esbarre nestas
 outro caminho:
 
 - O servidor escuta só em `127.0.0.1` e no IP da rede de casa, nunca em `0.0.0.0`. Não abra porta no roteador.
+- Com o link ligado, a rede de casa fecha (`"rede": "auto"`). Ela não tem criptografia: só reabra se a pessoa pedir, sabendo disso.
+- Quem está conectado só aparece para o PC (`/api/pc/presenca`), nunca para o celular.
+- Não instale o widget nem a inicialização com o Windows sem a pessoa pedir.
 - Toda rota do celular exige aparelho pareado. Rota nova entra depois dessa conferência, em `rotaCelular`.
 - O link só liga com o login da Cloudflare na frente, conferido em `servidor/cloudflare.js`.
 - Host e origem de cada pedido são conferidos. A página não carrega nada de outros sites.

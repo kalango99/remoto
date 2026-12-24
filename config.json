@@ -2,6 +2,7 @@
   "nome": "Remoto",
   "cor": "#72ba91",
   "porta": 4853,
+  "rede": "auto",
   "raizes": [],
   "ignorar": [],
   "modo": "default",

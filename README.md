@@ -16,6 +16,7 @@ O que já vem pronto:
 - As pastas aparecem com as sessões dentro. Dá para buscar, fixar, renomear e continuar de onde parou.
 - Foto e print vão junto com o pedido.
 - Com o link, vira app na tela de início e avisa com a tela bloqueada.
+- Se quiser, um widget no PC mostra se o acesso está ativo e quem está conectado.
 
 Roda no seu PC, sem servidor de terceiros guardando as conversas. Com o PC desligado, não funciona.
 
@@ -153,6 +154,9 @@ npm.cmd run link -- remoto.seudominio.com voce@exemplo.com
 Ele confere se o login está mesmo na frente. Se não estiver, avisa e não liga nada. Deu certo, feche e abra o **Ligar
 Remoto**: o QR passa a apontar para o link, que funciona no 4G.
 
+Com o link ligado, a entrada pela rede de casa fecha sozinha, porque ela não tem criptografia. Pareie o celular de novo, agora
+pelo link. Se precisar das duas, ponha `"rede": true` no `config.json`.
+
 ### 4. Ponha na tela de início
 
 No iPhone, abra o link no Safari, pareie e toque em **Instalar na tela de início**. O app do ícone entra sozinho no PC, uma
@@ -162,6 +166,21 @@ No Android, os avisos ligam direto no Chrome, e o menu do navegador instala o ap
 
 O aviso chega quando o Claude termina ou precisa de você, só com o nome da sessão e da pasta. Vale para as conversas abertas
 pelo celular.
+
+## Rode sem janela, com um widget (opcional)
+
+O normal é a janela preta: aberta, o acesso está ligado; fechada, desligado. Se preferir que ele ligue com o Windows, sem
+janela, feche o Remoto e rode na pasta do projeto:
+
+```powershell
+npm.cmd run widget
+```
+
+Aparece um cartão no canto da área de trabalho, com o seu nome e a sua cor, que mostra se o acesso está ativo e quem está
+conectado. O Windows também avisa quando alguém entra ou quando um aparelho novo é pareado. Clique no cartão para abrir o
+painel; o botão direito liga e desliga. Se o Remoto cair, ele volta sozinho.
+
+Para tirar: `npm.cmd run widget -- -Remover`. Pense antes de instalar: com ele, o PC fica acessível sempre que estiver ligado.
 
 ## Deixe com a sua cara
 
@@ -195,8 +214,10 @@ afrouxar. Alguns pedidos para começar:
   dentro passa. As regras estão em [`servidor/risco.js`](servidor/risco.js), e você pode acrescentar as suas.
 - **Não existe modo sem aprovação** pelo celular, de propósito.
 - **Perdeu o celular?** Abra `http://localhost:4853` no PC e remova o aparelho.
-- **Não compartilhe** a pasta `%LOCALAPPDATA%\Remoto`: ela tem a chave do túnel e a lista de aparelhos.
-- **Na rede de casa, sem o link, a conexão não é criptografada.** Use só em Wi-Fi seu.
+- **Não compartilhe** a pasta `%LOCALAPPDATA%\Remoto`: ela tem a chave do túnel e a lista de aparelhos. O `npm run link` já deixa
+  a pasta só para o seu usuário, os administradores e o Windows.
+- **Na rede de casa, sem o link, a conexão não é criptografada.** Use só em Wi-Fi seu. Com o link, essa entrada fecha.
+- **Veja quem entrou:** cada conexão e cada aparelho novo ficam em `%LOCALAPPDATA%\Remoto\remoto.log`.
 - **As conversas vão para a Anthropic**, como em qualquer uso do Claude, e o link passa pela Cloudflare. O aviso passa cifrado
   pela Apple, pelo Google ou pela Mozilla.
 - **As fotos mandadas do celular** ficam no PC por 30 dias, em `%LOCALAPPDATA%\Remoto\fotos`.
@@ -209,6 +230,7 @@ afrouxar. Alguns pedidos para começar:
 | O login passa e depois dá erro | O Remoto está fechado no PC. Abra o **Ligar Remoto.cmd** |
 | "Falta a chave de API" | Crie a `REMOTO_CHAVE_API`, feche a janela preta e abra de novo |
 | O aviso não chega | No iPhone, só funciona pelo app da tela de início. Desligue e ligue os avisos no menu |
+| O endereço da rede de casa parou de abrir | É o esperado com o link ligado. Use o link, ou `"rede": true` no `config.json` |
 | Fechou sozinho | O motivo fica em `%LOCALAPPDATA%\Remoto\remoto.log` |
 
 ## Créditos

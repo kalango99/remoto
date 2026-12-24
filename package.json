@@ -1,6 +1,6 @@
 {
   "name": "remoto",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "description": "Converse pelo celular com o Claude que trabalha no seu PC.",
@@ -11,6 +11,7 @@
   "scripts": {
     "start": "node servidor/index.js",
     "link": "node servidor/configurar-link.js",
+    "widget": "powershell -NoProfile -ExecutionPolicy Bypass -File pc/instalar.ps1",
     "demo": "node testes/visual.js",
     "test": "node --test testes/*.test.js"
   },

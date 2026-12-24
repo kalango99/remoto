@@ -12,6 +12,7 @@ const PADRAO = {
   nome: 'Remoto',
   cor: '#72ba91',
   porta: 4853,
+  rede: 'auto', // 'auto': fecha a rede de casa quando o link está ligado. true deixa sempre aberta, false sempre fechada
   raizes: [],
   ignorar: [],
   modo: 'default',

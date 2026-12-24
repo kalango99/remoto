@@ -14,6 +14,7 @@ import { ehLocal, ehPrivado } from './rede.js';
 import { DIAS } from './acesso.js';
 import { guardarFotos, lerFotos } from './anexos.js';
 import { Conversa } from './conversa.js';
+import { Presenca } from './presenca.js';
 import { abertasNoPC, acharProjeto, historico, listarProjetos, renomear } from './projetos.js';
 
 const TIPOS = {
@@ -44,8 +45,9 @@ class Erro extends Error {
   constructor(status, texto) { super(texto); this.status = status; }
 }
 
-export function criarApp({ acesso, ip, desligar, query, porta = cfg.porta, link = null, porteiro = null, avisos = null, dados = null, registrar = () => {} }) {
+export function criarApp({ acesso, ip, desligar, query, porta = cfg.porta, link = null, porteiro = null, avisos = null, dados = null, registrar = () => {}, tunel = async () => null }) {
   const conversas = new Map();
+  const presenca = new Presenca({ registrar });
   const ouvintes = new Set();
   const hostsPC = new Set([`localhost:${porta}`, `127.0.0.1:${porta}`]);
   const hostCelular = `${ip}:${porta}`;
@@ -155,6 +157,12 @@ export function criarApp({ acesso, ip, desligar, query, porta = cfg.porta, link 
     if (req.method === 'GET' && caminho === '/api/pc') {
       return responder(res, 200, { endereco, link: Boolean(link), aparelhos: acesso.listar(), abertas: [...conversas.values()].filter((c) => c.q).length });
     }
+    if (req.method === 'GET' && caminho === '/api/pc/presenca') {
+      return responder(res, 200, {
+        processo: process.pid, link: Boolean(link), conexoes: await tunel(), conectados: presenca.listar(), novidades: presenca.novidades,
+        trabalhando: [...conversas.values()].filter((c) => c.q && c.estado !== 'parada').length, semChave: !query && !chaveApi(),
+      });
+    }
     if (req.method === 'POST' && caminho === '/api/pc/codigo') {
       await corpo(req);
       const c = acesso.gerarCodigo();
@@ -165,6 +173,7 @@ export function criarApp({ acesso, ip, desligar, query, porta = cfg.porta, link 
       const { id } = await corpo(req);
       acesso.remover(String(id));
       expulsar(id);
+      presenca.esquecer(String(id));
       return responder(res, 200, { aparelhos: acesso.listar() });
     }
     if (req.method === 'POST' && caminho === '/api/pc/desligar') {
@@ -195,6 +204,7 @@ export function criarApp({ acesso, ip, desligar, query, porta = cfg.porta, link 
       const r = instalar ? acesso.instalar(nome) : acesso.parear(codigo, nome);
       if (!r) throw new Erro(403, 'Código errado ou vencido. Gere outro no PC.');
       registrar(`Aparelho pareado: ${r.aparelho.nome}`);
+      presenca.novidade('Novo aparelho pareado', `${r.aparelho.nome} agora pode entrar no PC. Não foi você? Remova no painel.`);
       return responder(res, 200, { ok: true }, {
         'Set-Cookie': `remoto=${r.chave}; ${cofre}; Max-Age=${DIAS * 86400}`,
       });
@@ -218,7 +228,8 @@ export function criarApp({ acesso, ip, desligar, query, porta = cfg.porta, link 
         res.write('retry: 2000\n\n');
         const o = { res, aparelho: aparelho.id };
         ouvintes.add(o);
-        res.on('close', () => ouvintes.delete(o));
+        const sair = presenca.entrar(aparelho, tipo);
+        res.on('close', () => { ouvintes.delete(o); sair(); });
         return;
       }
       let m = caminho.match(/^\/api\/projetos\/(\w+)$/);
@@ -276,6 +287,7 @@ export function criarApp({ acesso, ip, desligar, query, porta = cfg.porta, link 
       if (caminho === '/api/sair') {
         acesso.remover(aparelho.id);
         expulsar(aparelho.id);
+        presenca.esquecer(aparelho.id);
         return responder(res, 200, { ok: true }, { 'Set-Cookie': `remoto=; ${cofre}; Max-Age=0` });
       }
       if (caminho === '/api/nome') {

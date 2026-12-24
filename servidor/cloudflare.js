@@ -43,7 +43,8 @@ export function abrirTunel({ tunel, credenciais, host, porta, pasta, registrar }
   // Configuração própria: a de ~/.cloudflared é de outro serviço (webhook) e não pode ser lida aqui.
   const config = join(pasta, 'tunel.yml');
   writeFileSync(config, [
-    `tunnel: ${tunel}`, `credentials-file: ${JSON.stringify(credenciais)}`, 'ingress:',
+    // HTTP/2 (TCP): em algumas redes o QUIC cai toda hora. A criptografia é a mesma.
+    `tunnel: ${tunel}`, `credentials-file: ${JSON.stringify(credenciais)}`, 'protocol: http2', `metrics: 127.0.0.1:${porta + 1}`, 'ingress:',
     `  - hostname: ${host}`, `    service: http://127.0.0.1:${porta}`, '  - service: http_status:404', '',
   ].join('\n'));
   let fim = false;
@@ -63,5 +64,13 @@ filho = spawn('cloudflared', ['tunnel', '--no-autoupdate', '--config', config, '
   };
   subir();
   registrar(`Link privado: https://${host}`);
-  return () => { fim = true; filho?.kill(); };
+  return Object.assign(() => { fim = true; filho?.kill(); }, {
+    /** Quantas conexões com a Cloudflare estão de pé: é o que diz se o link abre de fora. */
+    async conexoes() {
+      try {
+        const r = await fetch(`http://127.0.0.1:${porta + 1}/ready`, { signal: AbortSignal.timeout(1500) });
+        return (await r.json()).readyConnections || 0;
+      } catch { return 0; }
+    },
+  });
 }

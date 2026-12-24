@@ -1,5 +1,6 @@
 // Liga o link privado: confere que o login da Cloudflare já está na frente do endereço e grava o link.json.
 // Uso: npm run link -- remoto.seudominio.com voce@exemplo.com
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -13,6 +14,20 @@ export function lerLogin(destino, host) {
   if (u.protocol !== 'https:' || !/^[a-z0-9-]+\.cloudflareaccess\.com$/.test(u.hostname)) return null;
   if (u.pathname !== `/cdn-cgi/access/login/${host}` || !/^[0-9a-f]{64}$/.test(aud)) return null;
   return { equipe: u.hostname, aud };
+}
+
+/** A pasta guarda a chave do túnel: fica só para a pessoa, os administradores e o Windows. */
+export function protegerPasta(pasta) {
+  if (process.platform !== 'win32') return false;
+  const sistema = join(process.env.SystemRoot || 'C:\\Windows', 'System32');
+  try {
+    const eu = execFileSync(join(sistema, 'whoami.exe'), { encoding: 'utf8', windowsHide: true }).trim();
+    // Primeiro garante o acesso de quem fica, só depois corta o que vinha da pasta de cima.
+    const icacls = (...a) => execFileSync(join(sistema, 'icacls.exe'), [pasta, ...a], { stdio: 'ignore', windowsHide: true });
+    icacls('/grant:r', `${eu}:(OI)(CI)F`, '*S-1-5-18:(OI)(CI)F', '*S-1-5-32-544:(OI)(CI)F');
+    icacls('/inheritance:r');
+    return true;
+  } catch { return false; }
 }
 
 export async function configurar(host, email, { pasta = DADOS, buscar = fetch } = {}) {
@@ -34,7 +49,9 @@ export async function configurar(host, email, { pasta = DADOS, buscar = fetch } 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const { host } = await configurar(process.argv[2], process.argv[3]);
+    if (!protegerPasta(DADOS)) console.log(`Não consegui restringir a pasta ${DADOS}. Ela guarda a chave do túnel: não compartilhe.`);
     console.log(`Pronto. Feche e abra o Ligar Remoto: o link é https://${host}`);
+    console.log('Com o link ligado, a entrada pela rede de casa fecha. Pareie o celular de novo, agora pelo link.');
   } catch (e) {
     console.error(e.message);
     process.exitCode = 1;

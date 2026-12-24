@@ -1,12 +1,12 @@
 import QRCode from 'qrcode';
 import { cfg, chaveApi, DADOS, VERSAO } from './config.js';
-import { enderecoDaRede } from './rede.js';
+import { enderecoDaRede, redeAberta } from './rede.js';
 import { Acesso } from './acesso.js';
 import { limparFotos } from './anexos.js';
 import { Avisos } from './avisos.js';
 import { criarApp } from './app.js';
 import { Porteiro, abrirTunel } from './cloudflare.js';
-import { appendFileSync, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const agora = () => new Date().toLocaleTimeString('pt-BR');
@@ -19,25 +19,30 @@ const registrar = (t) => {
 };
 
 const ip = process.env.REMOTO_IP || enderecoDaRede();
-if (!ip) {
-  console.error('Não achei a rede de casa. Conecte o PC ao Wi-Fi ou ao cabo e abra de novo.');
-  process.exit(1);
-}
-
 // O link privado só existe com o link.json completo: host, tunel, credenciais, equipe, aud e email.
 // Faltou um campo, a entrada do link nem abre.
 const arquivoLink = join(DADOS, 'link.json');
 const link = existsSync(arquivoLink) ? JSON.parse(readFileSync(arquivoLink, 'utf8')) : null;
 const comLink = Boolean(link && ['host', 'tunel', 'credenciais', 'equipe', 'aud', 'email'].every((k) => typeof link[k] === 'string' && link[k]));
-if (link && !comLink) registrar('O link.json está incompleto: sigo só na rede de casa.');
+const naRede = redeAberta(cfg.rede, comLink);
+if (link && !comLink) registrar(`O link.json está incompleto: ${naRede ? 'sigo só na rede de casa' : 'nenhum celular entra'}.`);
+if (!naRede) registrar(comLink ? 'Rede de casa fechada: o celular entra só pelo link.' : 'Rede de casa fechada no config.json.');
+if (!ip && naRede) {
+  console.error('Não achei a rede de casa. Conecte o PC ao Wi-Fi ou ao cabo e abra de novo.');
+  process.exit(1);
+}
 
 const acesso = new Acesso(DADOS);
 let fecharTunel = () => {};
 let saindo = false;
+// Marca de quem desligou por querer. Parou sem ela, foi queda, e o widget liga de novo.
+const marca = join(DADOS, 'desligado');
+rmSync(marca, { force: true });
 const desligar = () => {
   if (saindo) return;
   saindo = true;
   registrar('Desligando.');
+  try { writeFileSync(marca, ''); } catch { /* sem disco, desliga do mesmo jeito */ }
   setTimeout(() => {
     fecharTunel();
     app.fechar();
@@ -46,12 +51,13 @@ const desligar = () => {
 };
 limparFotos(join(DADOS, 'fotos'));
 const app = criarApp({
-  acesso, ip, desligar, registrar, dados: DADOS,
+  acesso, ip, desligar, registrar, dados: DADOS, tunel: async () => fecharTunel.conexoes?.() ?? null,
   ...(comLink ? { link: link.host, porteiro: new Porteiro(link), avisos: new Avisos({ pasta: DADOS, acesso, site: `https://${link.host}`, registrar }) } : {}),
 });
 
 // Escuta só nestes endereços, nunca em 0.0.0.0. O do link recebe apenas o túnel.
-const entradas = [['pc', '127.0.0.1', cfg.porta], ['rede', ip, cfg.porta]];
+const entradas = [['pc', '127.0.0.1', cfg.porta]];
+if (naRede) entradas.push(['rede', ip, cfg.porta]);
 if (comLink) entradas.push(['link', '127.0.0.1', cfg.porta + 1]);
 for (const [tipo, endereco, porta] of entradas) {
   const s = app.servidor(tipo);
@@ -75,7 +81,7 @@ if (!chaveApi()) registrar('Falta a chave de API: dá para ver as sessões, mas 
 
 console.log(`\n  ${cfg.nome} ${VERSAO}\n`);
 console.log(`  No PC:      http://localhost:${cfg.porta}  (parear e desligar)`);
-console.log(`  No celular: http://${ip}:${cfg.porta}  (mesma rede)`);
+if (naRede) console.log(`  No celular: http://${ip}:${cfg.porta}  (mesma rede)`);
 console.log(comLink ? `  De fora:    https://${link.host}\n` : '');
 if (!acesso.aparelhos.length) {
   const { codigo } = acesso.gerarCodigo();

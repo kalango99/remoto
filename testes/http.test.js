@@ -138,6 +138,16 @@ test('conversa inteira, com ações, trava negando e pergunta', async () => {
   assert.equal((await cel('POST', `/api/conversas/${c.id}/fechar`, {})).s, 200);
   assert.equal((await cel('GET', `/api/conversas/${c.id}`)).s, 404);
 });
+test('o PC vê quem está conectado; o celular não vê essa rota', async () => {
+  assert.equal((await cel('GET', '/api/pc/presenca')).s, 404);
+  const r = http.get({ host: ip, port: porta, path: '/api/eventos', headers: { cookie } });
+  r.on('error', () => {});
+  const v = await ate(async () => { const { j } = await pc('GET', '/api/pc/presenca'); return j.conectados.length && j; });
+  assert.equal(v.conectados[0].tipo, 'rede');
+  assert.ok(v.novidades.some((x) => /conectou/.test(x.titulo)));
+  assert.ok(!JSON.stringify(v).includes('resumo'));
+  r.destroy();
+});
 test('remover o aparelho no PC corta o acesso na hora', async () => {
   const { aparelhos } = (await pc('GET', '/api/pc')).j;
   await pc('POST', '/api/pc/remover', { id: aparelhos[0].id });

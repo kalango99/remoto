@@ -31,3 +31,6 @@ export function ehPrivado(ip) {
   const [a, b] = [Number(m[1]), Number(m[2])];
   return a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31);
 }
+
+/** A rede de casa não tem criptografia: com o link ligado, ela fecha, a não ser que a pessoa peça. */
+export const redeAberta = (ajuste, comLink) => ajuste === true || (ajuste !== false && !comLink);

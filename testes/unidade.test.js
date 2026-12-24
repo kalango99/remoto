@@ -74,3 +74,25 @@ test('texto do sistema sai da fala e o ambiente sai limpo', () => {
   assert.deepEqual(Object.keys(e).sort(), ['ANTHROPIC_API_KEY', 'CLAUDE_AGENT_SDK_CLIENT_APP', 'PATH']);
   assert.notEqual(e.ANTHROPIC_API_KEY, 'k'); // só a chave do Remoto entra
 });
+
+test('presença: avisa a chegada uma vez, ignora queda curta e esquece quem saiu', async () => {
+  const { Presenca } = await import('../servidor/presenca.js');
+  let t = 1000;
+  const p = new Presenca({ agora: () => t });
+  const sair = p.entrar({ id: 'a', nome: 'iPhone' }, 'link');
+  assert.deepEqual(p.listar(), [{ nome: 'iPhone', tipo: 'link', desde: 1000 }]);
+  assert.equal(p.novidades.length, 1);
+  sair(); sair();
+  t += 10_000;
+  assert.equal(p.listar().length, 1); // trocou de rede, ainda conta
+  t += 15_000;
+  assert.equal(p.listar().length, 0);
+  p.entrar({ id: 'a', nome: 'iPhone' }, 'link')();
+  assert.equal(p.novidades.length, 1); // voltou logo: mesma visita
+  t += 6 * 60_000;
+  p.entrar({ id: 'a', nome: 'iPhone' }, 'rede');
+  assert.equal(p.novidades.length, 2);
+  assert.ok(p.novidades[1].t > p.novidades[0].t);
+  p.esquecer('a');
+  assert.equal(p.listar().length, 0);
+});
