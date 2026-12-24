@@ -1,0 +1,15 @@
+{
+  "name": "__NOME__",
+  "short_name": "__NOME__",
+  "lang": "pt-BR",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#181818",
+  "theme_color": "#181818",
+  "icons": [
+    { "src": "/icone.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icone.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

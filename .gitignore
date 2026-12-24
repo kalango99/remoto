@@ -1,0 +1,12 @@
+node_modules/
+*.log
+
+# Dão acesso ao seu PC: nunca vão para o repositório
+link.json
+tunel.json
+tunel.yml
+aparelhos.json
+avisos.json
+fotos/
+*.pem
+.env*

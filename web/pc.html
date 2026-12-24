@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>__NOME__, no PC</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/icone.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body class="pc">
+  <div class="luz" aria-hidden="true"></div>
+  <main class="PC">
+    <header>
+      <p class="rotulo"><i class="ponto vivo"></i>Ligado neste PC</p>
+      <h1>Conecte o seu <em>celular</em></h1>
+      <p class="apoio" id="como">Com o celular na mesma rede, aponte a câmera para o código. Ele vale 5 minutos e serve para um aparelho só.</p>
+    </header>
+    <section class="Cartao Parear">
+      <img id="qr" alt="Código QR para parear o celular" width="240" height="240" hidden>
+      <div>
+        <p class="rotulo">Ou digite no celular</p>
+        <p class="endereco" id="endereco"></p>
+        <p class="codigo" id="codigo">Gere um código</p>
+        <p class="apoio" id="prazo"></p>
+        <button class="Botao claro" id="gerar">Gerar código</button>
+      </div>
+    </section>
+    <section>
+      <h2>Aparelhos</h2>
+      <ul id="aparelhos" class="Lista"></ul>
+    </section>
+    <section class="fim">
+      <p class="apoio">Desligar encerra as conversas abertas pelo celular. As conversas abertas no PC não mudam.</p>
+      <button class="Botao perigo" id="desligar">Desligar o acesso</button>
+    </section>
+  </main>
+  <script type="module" src="/pc.js"></script>
+</body>
+</html>

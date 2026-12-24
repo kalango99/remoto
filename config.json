@@ -1,0 +1,11 @@
+{
+  "nome": "Remoto",
+  "cor": "#72ba91",
+  "porta": 4853,
+  "raizes": [],
+  "ignorar": [],
+  "modo": "default",
+  "maximo_abertas": 4,
+  "fechar_parada_min": 30,
+  "esperar_resposta_min": 60
+}
